@@ -8,7 +8,7 @@ from onvif.profiles import PROFILES, rows
 from onvif.report import LEVEL, effective_level
 from onvif.runner import test_name
 
-out = ["# Test list", "", "Run column: `always` = read-only; otherwise the --allow level needed (run_all.sh turns on every level); "
+out = ["# Test list", "", "Run column: `always` = read-only; otherwise the --allow level needed (run_all.sh turns on every level)."
        ""]
 total = 0
 for p in PROFILES:

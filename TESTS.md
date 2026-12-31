@@ -2,7 +2,7 @@
 
 **619 test cases** across Core and Profiles S, G, T, M.
 
-Run column: `always` = read-only; otherwise the --allow level needed (run_all.sh turns on every level); 
+Run column: `always` = read-only; otherwise the --allow level needed (run_all.sh turns on every level).
 ## Core (75 tests)
 
 | Test ID | Test name | Section | Level | Only if device has | Run |
