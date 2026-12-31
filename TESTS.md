@@ -50,9 +50,9 @@ Run column: `always` = read-only; otherwise the --allow level needed (run_all.sh
 | Core-040 | device (zero_config): GetZeroConfiguration (device) | Core | Conditional | zero_config | always |
 | Core-041 | device (zero_config): SetZeroConfiguration (device) | Core | Conditional | zero_config | disruptive |
 | Core-042 | device (ip_filter): GetIPAddressFilter (device) | Core | Conditional | ip_filter | always |
-| Core-043 | device (ip_filter): SetIPAddressFilter (device) | Core | Conditional | ip_filter | manual |
-| Core-044 | device (ip_filter): AddIPAddressFilter (device) | Core | Conditional | ip_filter | manual |
-| Core-045 | device (ip_filter): RemoveIPAddressFilter (device) | Core | Conditional | ip_filter | manual |
+| Core-043 | device (ip_filter): SetIPAddressFilter (device) | Core | Conditional | ip_filter | disruptive |
+| Core-044 | device (ip_filter): AddIPAddressFilter (device) | Core | Conditional | ip_filter | disruptive |
+| Core-045 | device (ip_filter): RemoveIPAddressFilter (device) | Core | Conditional | ip_filter | disruptive |
 | Core-046 | device (dot11): GetDot11Capabilities (device) | Core | Conditional | dot11 | always |
 | Core-047 | device (dot11): GetDot11Status (device) | Core | Conditional | dot11 | always |
 | Core-048 | device (system_backup): GetSystemBackup (device) | Core | Conditional | system_backup | always |
@@ -213,9 +213,9 @@ Run column: `always` = read-only; otherwise the --allow level needed (run_all.sh
 | S-123 | Zero configuration: GetZeroConfiguration (device) | 8.16 | Conditional | zero_config | always |
 | S-124 | Zero configuration: SetZeroConfiguration (device) | 8.16 | Conditional | zero_config | disruptive |
 | S-125 | IP address filtering: GetIPAddressFilter (device) | 8.17 | Conditional | ip_filter | always |
-| S-126 | IP address filtering: SetIPAddressFilter (device) | 8.17 | Conditional | ip_filter | manual |
-| S-127 | IP address filtering: AddIPAddressFilter (device) | 8.17 | Conditional | ip_filter | manual |
-| S-128 | IP address filtering: RemoveIPAddressFilter (device) | 8.17 | Conditional | ip_filter | manual |
+| S-126 | IP address filtering: SetIPAddressFilter (device) | 8.17 | Conditional | ip_filter | disruptive |
+| S-127 | IP address filtering: AddIPAddressFilter (device) | 8.17 | Conditional | ip_filter | disruptive |
+| S-128 | IP address filtering: RemoveIPAddressFilter (device) | 8.17 | Conditional | ip_filter | disruptive |
 
 ## Profile G (127 tests)
 
