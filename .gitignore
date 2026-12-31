@@ -1,0 +1,9 @@
+.venv/
+.deps/
+__pycache__/
+*.pyc
+# reports and certificates hold device serials and network details
+reports/
+certs/
+*.pem
+*.log
