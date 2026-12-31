@@ -660,12 +660,12 @@ def SetAuthFailureWarningConfiguration(c, enabled, period, failures, **kw):
     return c.call("device", f'<tds:SetAuthFailureWarningConfiguration><tds:Enabled>{x(enabled)}</tds:Enabled><tds:MonitorPeriod>{x(period)}</tds:MonitorPeriod><tds:MaxAuthFailures>{x(failures)}</tds:MaxAuthFailures></tds:SetAuthFailureWarningConfiguration>', **kw)
 
 
-def CreateStorageConfiguration(c, data, **kw):
+def CreateStorageConfiguration(c, kind, data, **kw):
     """Create storage configuration.
 
     Core: Conditional if 'storage_config'
     """
-    return c.call("device", f'<tds:CreateStorageConfiguration><tds:StorageConfiguration>{data}</tds:StorageConfiguration></tds:CreateStorageConfiguration>', **kw)
+    return c.call("device", f'<tds:CreateStorageConfiguration><tds:StorageConfiguration type="{x(kind)}">{data}</tds:StorageConfiguration></tds:CreateStorageConfiguration>', **kw)
 
 
 def SetStorageConfiguration(c, configuration, **kw):

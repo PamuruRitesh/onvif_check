@@ -58,8 +58,9 @@ Use a test device, not a camera in service.
 - COMPLIANT: every required test case of this tool passed.
 
 A read-only run cannot reach COMPLIANT, because mandatory Set functions are not exercised.
-Some functions are never called automatically (IP filter, password policy, storage, and
-similar writes), so a profile that includes them stays INCONCLUSIVE until you test them by hand.
+Settings are tested by writing back the value just read, or by creating a temporary entry and
+removing it. Some are skipped when that could lose a password (a configured remote user, SNMP
+users or communities). IP filter tests need `--allow disruptive`.
 
 Conditional features are detected from the device's capabilities. Declare what the vendor
 claims so that a missing capability cannot hide a requirement:

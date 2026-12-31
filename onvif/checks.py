@@ -7,7 +7,7 @@ allow levels (nothing below is run unless asked for with --allow):
   factory-reset  SetSystemFactoryDefault (soft)
 Read-only checks always run.
 """
-import datetime, secrets
+import contextlib, datetime, secrets
 from urllib.parse import urlsplit
 
 from . import notify
@@ -326,20 +326,6 @@ writer("device.SystemReboot", "disruptive", lambda ctx: do(ctx, device, "SystemR
 writer("device.SetSystemFactoryDefault", "factory-reset", lambda ctx: do(ctx, device, "SetSystemFactoryDefault", "Soft"))
 
 
-@check("device.SetIPAddressFilter", "device.AddIPAddressFilter", "device.RemoveIPAddressFilter")
-def ip_filter(ctx):
-    raise Skip("a wrong IP filter can lock the tester out; verify by hand")
-
-
-@check("device.SetGeoLocation", "device.DeleteGeoLocation", "device.SetSNMPConfiguration", "device.SetAccessPolicy",
-       "device.SetRemoteUser", "device.SetPasswordComplexityConfiguration", "device.SetPasswordHistoryConfiguration",
-       "device.SetAuthFailureWarningConfiguration", "device.CreateStorageConfiguration", "device.SetStorageConfiguration",
-       "device.DeleteStorageConfiguration", "events.Seek", "recording.SetRecordingConfiguration",
-       "recording.SetTrackConfiguration", "recording.SetRecordingJobConfiguration")
-def manual(ctx):
-    raise Skip("no value that is safe to send automatically; function is provided for manual testing")
-
-
 # ===================================================================== media ===
 for fam in ("VideoSource", "VideoEncoder", "AudioSource", "AudioEncoder", "Metadata"):
     writer(f"media.Set{fam}Configuration", "write", echo(media, f"Get{fam}Configurations", f"Set{fam}Configuration",
@@ -647,6 +633,180 @@ def pull_cycle(ctx):
                                     "SetSynchronizationPoint") is None)
     step(ctx, others[1], lambda: ok(events.PullMessages(ctx.c, 10, url=url, headers=h(PULL + "PullMessagesRequest")), "PullMessages") is None)
     step(ctx, others[2], lambda: drop(ctx, url, h))
+
+
+# ===================================================== settings written back ===
+def entries_of(ip_filter_element):
+    return "".join(retag(e, f"tt:{e.tag.split('}')[1]}") for e in ip_filter_element if e.tag.split("}")[1] != "Type")
+
+
+@check("device.SetIPAddressFilter", "device.AddIPAddressFilter", "device.RemoveIPAddressFilter", allow="disruptive")
+def ip_filter(ctx):
+    """Only ever adds a documentation address, and never to an empty allow list (that would lock everyone out)."""
+    current = child(ok(device.GetIPAddressFilter(ctx.c), "GetIPAddressFilter"))
+    kind, entries = text(current, "tt:Type", "Deny"), entries_of(current)
+    test = "<tt:IPv4Address><tt:Address>192.0.2.123</tt:Address><tt:PrefixLength>32</tt:PrefixLength></tt:IPv4Address>"
+    step(ctx, "device.SetIPAddressFilter", lambda: do(ctx, device, "SetIPAddressFilter", kind, entries))
+    use = kind
+    if kind == "Allow" and not entries:
+        use = "Deny"
+        do(ctx, device, "SetIPAddressFilter", use, "")
+    try:
+        step(ctx, "device.AddIPAddressFilter", lambda: do(ctx, device, "AddIPAddressFilter", use, test))
+        if ctx.results["device.AddIPAddressFilter"][0] == "PASS":
+            step(ctx, "device.RemoveIPAddressFilter", lambda: do(ctx, device, "RemoveIPAddressFilter", use, test))
+        else:
+            ctx.results["device.RemoveIPAddressFilter"] = ("SKIP", "Add failed, so there is no temporary entry to remove")
+    finally:
+        do(ctx, device, "SetIPAddressFilter", kind, entries)
+
+
+@check("device.SetGeoLocation", "device.DeleteGeoLocation", allow="write")
+def geo_location(ctx):
+    saved = "".join(retag(e, "tds:Location") for e in ok(device.GetGeoLocation(ctx.c), "GetGeoLocation"))
+    value = saved or '<tds:Location Entity="Device"><tt:GeoLocation lon="0" lat="0" elevation="0"/></tds:Location>'
+    step(ctx, "device.SetGeoLocation", lambda: do(ctx, device, "SetGeoLocation", value))
+    try:
+        step(ctx, "device.DeleteGeoLocation", lambda: do(ctx, device, "DeleteGeoLocation", value))
+    finally:
+        if saved:
+            do(ctx, device, "SetGeoLocation", saved)
+
+
+def snmp(ctx, r):
+    if any(e.tag.endswith(("}User", "}Community", "}CommunityString")) for e in r.iter()):
+        raise Skip("SNMP users or communities have secrets that may not survive a write-back, so they were left alone")
+    return [retag(child(r), "tds:SNMPConfiguration")]
+
+
+writer("device.SetSNMPConfiguration", "write", echo(device, "GetSNMPConfiguration", "SetSNMPConfiguration", snmp))
+writer("device.SetAccessPolicy", "write", echo(device, "GetAccessPolicy", "SetAccessPolicy",
+       lambda c, r: [inner(child(r), "tt")]))
+writer("device.SetPasswordComplexityConfiguration", "write",
+       echo(device, "GetPasswordComplexityConfiguration", "SetPasswordComplexityConfiguration", lambda c, r: [inner(r, "tds")]))
+writer("device.SetPasswordHistoryConfiguration", "write",
+       echo(device, "GetPasswordHistoryConfiguration", "SetPasswordHistoryConfiguration",
+            lambda c, r: [text(r, "tds:Enabled"), text(r, "tds:Length")]))
+writer("device.SetAuthFailureWarningConfiguration", "write",
+       echo(device, "GetAuthFailureWarningConfiguration", "SetAuthFailureWarningConfiguration",
+            lambda c, r: [text(r, "tds:Enabled"), text(r, "tds:MonitorPeriod"), text(r, "tds:MaxAuthFailures")]))
+
+
+def set_remote_user(ctx):
+    if len(ok(device.GetRemoteUser(ctx.c), "GetRemoteUser")):
+        raise Skip("a remote user is configured and its password cannot be read back, so it was left alone")
+    name = "onvif_t_" + secrets.token_hex(3)
+    try:
+        do(ctx, device, "SetRemoteUser", f"<tds:RemoteUser><tt:Username>{name}</tt:Username><tt:Password>Aa1!{secrets.token_urlsafe(9)}"
+                                         "</tt:Password><tt:UseDerivedPassword>false</tt:UseDerivedPassword></tds:RemoteUser>")
+    finally:
+        do(ctx, device, "SetRemoteUser", "")       # no RemoteUser element removes it
+
+
+writer("device.SetRemoteUser", "write", set_remote_user)
+
+
+@check("device.CreateStorageConfiguration", "device.SetStorageConfiguration", "device.DeleteStorageConfiguration", allow="write")
+def storage_cycle(ctx):
+    """Works only on a temporary entry; existing storage (and its password) is never rewritten."""
+    ids = ("device.CreateStorageConfiguration", "device.SetStorageConfiguration", "device.DeleteStorageConfiguration")
+    made = {}
+
+    def create():
+        errors = []
+        for kind, data in (("NFS", "<tds:StorageUri>nfs://192.0.2.1/onvif_test</tds:StorageUri>"),
+                           ("LocalStorage", "<tds:LocalPath>/tmp/onvif_test</tds:LocalPath>")):
+            try:
+                r = ok(device.CreateStorageConfiguration(ctx.c, kind, data), "CreateStorageConfiguration")
+                made.update(token=text(r, "tds:Token"), kind=kind, data=data)
+                return f"temporary {kind} entry"
+            except SoapFault as e:
+                errors.append(f"{kind}: {e}")
+        raise AssertionError("; ".join(errors))
+    step(ctx, ids[0], create)
+    if not made.get("token"):
+        ctx.results[ids[1]] = ctx.results[ids[2]] = ("SKIP", "no temporary storage configuration")
+        return
+    try:
+        step(ctx, ids[1], lambda: do(ctx, device, "SetStorageConfiguration",
+             f'<tds:StorageConfiguration token="{x(made["token"])}"><tds:Data type="{made["kind"]}">{made["data"]}'
+             "</tds:Data></tds:StorageConfiguration>"))
+    finally:
+        step(ctx, ids[2], lambda: do(ctx, device, "DeleteStorageConfiguration", made["token"]))
+
+
+def seek(ctx):
+    url, h = pull_point(ctx)
+    try:
+        ok(events.Seek(ctx.c, now(-1), url=url, headers=h(PULL + "SeekRequest")), "Seek")
+    finally:
+        drop(ctx, url, h)
+
+
+check("events.Seek")(seek)
+
+
+TEMP_RECORDING = ("<tt:Source><tt:SourceId>urn:onvif:tester</tt:SourceId><tt:Name>onvif_t</tt:Name><tt:Location>test</tt:Location>"
+                  "<tt:Description>test</tt:Description><tt:Address>urn:onvif:tester</tt:Address></tt:Source>"
+                  "<tt:Content>test</tt:Content><tt:MaximumRetentionTime>PT0S</tt:MaximumRetentionTime>")
+
+
+@contextlib.contextmanager
+def some_recording(ctx):
+    """An existing recording, or a temporary one that is deleted afterwards."""
+    token = text(ok(recording.GetRecordings(ctx.c), "GetRecordings"), ".//tt:RecordingToken")
+    if token:
+        yield token
+        return
+    token = text(ok(recording.CreateRecording(ctx.c, TEMP_RECORDING), "CreateRecording"), "trc:RecordingToken")
+    try:
+        yield token
+    finally:
+        do(ctx, recording, "DeleteRecording", token)
+
+
+def set_recording(ctx):
+    with some_recording(ctx) as token:
+        r = ok(recording.GetRecordingConfiguration(ctx.c, token), "GetRecordingConfiguration")
+        do(ctx, recording, "SetRecordingConfiguration", token, retag(child(r), "trc:RecordingConfiguration"))
+
+
+def set_track(ctx):
+    with some_recording(ctx) as token:
+        items = ok(recording.GetRecordings(ctx.c), "GetRecordings")
+        item = next((i for i in items if text(i, "tt:RecordingToken") == token), None)
+        track, temporary = text(item, ".//tt:TrackToken"), False
+        if not track:
+            r = recording.CreateTrack(ctx.c, token, "<tt:TrackType>Video</tt:TrackType><tt:Description>t</tt:Description>")
+            track, temporary = text(ok(r, "CreateTrack"), "trc:TrackToken"), True
+        try:
+            r = ok(recording.GetTrackConfiguration(ctx.c, token, track), "GetTrackConfiguration")
+            do(ctx, recording, "SetTrackConfiguration", token, track, retag(child(r), "trc:TrackConfiguration"))
+        finally:
+            if temporary:
+                do(ctx, recording, "DeleteTrack", token, track)
+
+
+def set_job(ctx):
+    def write_back(job):
+        r = ok(recording.GetRecordingJobConfiguration(ctx.c, job), "GetRecordingJobConfiguration")
+        do(ctx, recording, "SetRecordingJobConfiguration", job, retag(child(r), "trc:JobConfiguration"))
+
+    job = text(ok(recording.GetRecordingJobs(ctx.c), "GetRecordingJobs"), ".//tt:JobToken")
+    if job:
+        return write_back(job)
+    with some_recording(ctx) as token:
+        config = f"<tt:RecordingToken>{x(token)}</tt:RecordingToken><tt:Mode>Idle</tt:Mode><tt:Priority>1</tt:Priority>"
+        job = text(ok(recording.CreateRecordingJob(ctx.c, config), "CreateRecordingJob"), "trc:JobToken")
+        try:
+            write_back(job)
+        finally:
+            do(ctx, recording, "DeleteRecordingJob", job)
+
+
+writer("recording.SetRecordingConfiguration", "write", set_recording)
+writer("recording.SetTrackConfiguration", "write", set_track)
+writer("recording.SetRecordingJobConfiguration", "write", set_job)
 
 
 def filtered(ctx, filter_body):

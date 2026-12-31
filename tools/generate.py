@@ -81,7 +81,7 @@ op("device", "SetPasswordComplexityConfiguration", "settings", "{!settings}")
 op("device", "SetPasswordHistoryConfiguration", "enabled length", E("tds:Enabled", "enabled") + E("tds:Length", "length"))
 op("device", "SetAuthFailureWarningConfiguration", "enabled period failures",
    E("tds:Enabled", "enabled") + E("tds:MonitorPeriod", "period") + E("tds:MaxAuthFailures", "failures"))
-op("device", "CreateStorageConfiguration", "data", "<tds:StorageConfiguration>{!data}</tds:StorageConfiguration>")
+op("device", "CreateStorageConfiguration", "kind data", '<tds:StorageConfiguration type="{kind}">{!data}</tds:StorageConfiguration>')
 op("device", "SetStorageConfiguration", "configuration", "{!configuration}")
 by("device", "GetStorageConfiguration", "Token")
 by("device", "DeleteStorageConfiguration", "Token")

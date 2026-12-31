@@ -41,7 +41,7 @@ Run column: `always` = read-only; otherwise the --allow level needed (run_all.sh
 | Core-031 | device (user_config): CreateUsers (device) | Core | Conditional | user_config | write |
 | Core-032 | device (user_config): DeleteUsers (device) | Core | Conditional | user_config | write |
 | Core-033 | events (renew): Renew (events) | Core | Conditional | renew | always |
-| Core-034 | events (persistent_events): Seek (events) | Core | Conditional | persistent_events | manual |
+| Core-034 | events (persistent_events): Seek (events) | Core | Conditional | persistent_events | always |
 | Core-035 | device (hostname_dhcp): SetHostnameFromDHCP (device) | Core | Conditional | hostname_dhcp | disruptive |
 | Core-036 | device (ntp): GetNTP (device) | Core | Conditional | ntp | always |
 | Core-037 | device (ntp): SetNTP (device) | Core | Conditional | ntp | write |
@@ -57,27 +57,27 @@ Run column: `always` = read-only; otherwise the --allow level needed (run_all.sh
 | Core-047 | device (dot11): GetDot11Status (device) | Core | Conditional | dot11 | always |
 | Core-048 | device (system_backup): GetSystemBackup (device) | Core | Conditional | system_backup | always |
 | Core-049 | device (geo_location): GetGeoLocation (device) | Core | Conditional | geo_location | always |
-| Core-050 | device (geo_location): SetGeoLocation (device) | Core | Conditional | geo_location | manual |
-| Core-051 | device (geo_location): DeleteGeoLocation (device) | Core | Conditional | geo_location | manual |
+| Core-050 | device (geo_location): SetGeoLocation (device) | Core | Conditional | geo_location | write |
+| Core-051 | device (geo_location): DeleteGeoLocation (device) | Core | Conditional | geo_location | write |
 | Core-052 | device (snmp): GetSNMPConfiguration (device) | Core | Conditional | snmp | always |
-| Core-053 | device (snmp): SetSNMPConfiguration (device) | Core | Conditional | snmp | manual |
+| Core-053 | device (snmp): SetSNMPConfiguration (device) | Core | Conditional | snmp | write |
 | Core-054 | device (access_policy): GetAccessPolicy (device) | Core | Conditional | access_policy | always |
-| Core-055 | device (access_policy): SetAccessPolicy (device) | Core | Conditional | access_policy | manual |
+| Core-055 | device (access_policy): SetAccessPolicy (device) | Core | Conditional | access_policy | write |
 | Core-056 | device (remote_user): GetRemoteUser (device) | Core | Conditional | remote_user | always |
-| Core-057 | device (remote_user): SetRemoteUser (device) | Core | Conditional | remote_user | manual |
+| Core-057 | device (remote_user): SetRemoteUser (device) | Core | Conditional | remote_user | write |
 | Core-058 | device (password_complexity): GetPasswordComplexityOptions (device) | Core | Conditional | password_complexity | always |
 | Core-059 | device (password_complexity): GetPasswordComplexityConfiguration (device) | Core | Conditional | password_complexity | always |
-| Core-060 | device (password_complexity): SetPasswordComplexityConfiguration (device) | Core | Conditional | password_complexity | manual |
+| Core-060 | device (password_complexity): SetPasswordComplexityConfiguration (device) | Core | Conditional | password_complexity | write |
 | Core-061 | device (password_history): GetPasswordHistoryConfiguration (device) | Core | Conditional | password_history | always |
-| Core-062 | device (password_history): SetPasswordHistoryConfiguration (device) | Core | Conditional | password_history | manual |
+| Core-062 | device (password_history): SetPasswordHistoryConfiguration (device) | Core | Conditional | password_history | write |
 | Core-063 | device (auth_failure_warnings): GetAuthFailureWarningOptions (device) | Core | Conditional | auth_failure_warnings | always |
 | Core-064 | device (auth_failure_warnings): GetAuthFailureWarningConfiguration (device) | Core | Conditional | auth_failure_warnings | always |
-| Core-065 | device (auth_failure_warnings): SetAuthFailureWarningConfiguration (device) | Core | Conditional | auth_failure_warnings | manual |
+| Core-065 | device (auth_failure_warnings): SetAuthFailureWarningConfiguration (device) | Core | Conditional | auth_failure_warnings | write |
 | Core-066 | device (storage_config): GetStorageConfigurations (device) | Core | Conditional | storage_config | always |
-| Core-067 | device (storage_config): CreateStorageConfiguration (device) | Core | Conditional | storage_config | manual |
+| Core-067 | device (storage_config): CreateStorageConfiguration (device) | Core | Conditional | storage_config | write |
 | Core-068 | device (storage_config): GetStorageConfiguration (device) | Core | Conditional | storage_config | always |
-| Core-069 | device (storage_config): SetStorageConfiguration (device) | Core | Conditional | storage_config | manual |
-| Core-070 | device (storage_config): DeleteStorageConfiguration (device) | Core | Conditional | storage_config | manual |
+| Core-069 | device (storage_config): SetStorageConfiguration (device) | Core | Conditional | storage_config | write |
+| Core-070 | device (storage_config): DeleteStorageConfiguration (device) | Core | Conditional | storage_config | write |
 | Core-071 | device (all devices): GetSystemLog (device) | Core | Optional | - | always |
 | Core-072 | device (all devices): GetSystemSupportInformation (device) | Core | Optional | - | always |
 | Core-073 | device (all devices): GetSystemUris (device) | Core | Optional | - | always |
@@ -308,11 +308,11 @@ Run column: `always` = read-only; otherwise the --allow level needed (run_all.sh
 | G-085 | Receiver as source: SetReceiverMode (receiver) | 9.1.5 | Conditional | receiver | write |
 | G-086 | Receiver as source: GetReceiverState (receiver) | 9.1.5 | Conditional | receiver | always |
 | G-087 | Recording and job configuration: GetRecordingConfiguration (recording) | 9.2 | Mandatory | - | always |
-| G-088 | Recording and job configuration: SetRecordingConfiguration (recording) | 9.2 | Mandatory | - | manual |
+| G-088 | Recording and job configuration: SetRecordingConfiguration (recording) | 9.2 | Mandatory | - | write |
 | G-089 | Recording and job configuration: GetTrackConfiguration (recording) | 9.2 | Mandatory | - | always |
-| G-090 | Recording and job configuration: SetTrackConfiguration (recording) | 9.2 | Mandatory | - | manual |
+| G-090 | Recording and job configuration: SetTrackConfiguration (recording) | 9.2 | Mandatory | - | write |
 | G-091 | Recording and job configuration: GetRecordingJobConfiguration (recording) | 9.2 | Mandatory | - | always |
-| G-092 | Recording and job configuration: SetRecordingJobConfiguration (recording) | 9.2 | Mandatory | - | manual |
+| G-092 | Recording and job configuration: SetRecordingJobConfiguration (recording) | 9.2 | Mandatory | - | write |
 | G-093 | Discovery: probe (discovery) | 9.3 | Mandatory | - | always |
 | G-094 | Discovery: GetDiscoveryMode (device) | 9.3 | Mandatory | - | always |
 | G-095 | Discovery: SetDiscoveryMode (device) | 9.3 | Mandatory | - | write |
